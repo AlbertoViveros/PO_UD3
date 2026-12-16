@@ -46,6 +46,14 @@ public class Administrador {
 
     // Otros metodos
 
+    // Metodo que modifica los datos personales del administrador
+    public void modificarDatos(String nombre, String apellidos, String correoElectronico, String contrasena) {
+        this.nombre = nombre;
+        this.apellidos = apellidos;
+        this.correoElectronico = correoElectronico;
+        this.contrasena = contrasena;
+    }
+
     // Metodo que comprueba las credenciales del administrador
     public boolean comprobarCredenciales(String correoElectronico, String contrasena) {
         return this.correoElectronico.equalsIgnoreCase(correoElectronico)

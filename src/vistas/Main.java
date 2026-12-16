@@ -1,8 +1,10 @@
+import Utils.Utils;
 import menus.Menus;
 import modelos.Usuario;
 import modelos.Propietario;
 import modelos.Administrador;
 import modelos.Vivienda;
+import modelos.Reserva;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -16,12 +18,14 @@ void main() {
     Propietario propietario1 = null;
     Propietario propietario2 = null;
 
-    Administrador administrador = new Administrador("Marta", "García", "admin@plataforma.com", "1234");
+    Administrador administrador = new Administrador("Antonio", "Toranzo", "admin@prueba.com", "1234");
 
     int opcion;
+    int siguienteIdentificadorReserva = 1;
 
     // Menú principal
     do {
+        Utils.limpiaPantalla();
         opcion = Menus.menuPrincipal();
 
         // Iniciar sesión
@@ -34,6 +38,7 @@ void main() {
             int tipoPerfil = 0;
             String nombrePerfil = "";
             Propietario propietarioSesion = null;
+            Usuario usuarioSesion = null;
 
             // Comprobamos si las credenciales pertenecen al administrador
             if (administrador.comprobarCredenciales(correoElectronico, contrasena)) {
@@ -46,6 +51,7 @@ void main() {
             // Comprobamos si las credenciales pertenecen al primer usuario
             if (!inicioCorrecto && usuario1 != null
                     && usuario1.comprobarCredenciales(correoElectronico, contrasena)) {
+                usuarioSesion = usuario1;
                 tipoPerfil = 1;
                 nombrePerfil = usuario1.getNombre();
                 inicioCorrecto = true;
@@ -56,6 +62,7 @@ void main() {
             // Comprobamos si las credenciales pertenecen al segundo usuario
             if (!inicioCorrecto && usuario2 != null
                     && usuario2.comprobarCredenciales(correoElectronico, contrasena)) {
+                usuarioSesion = usuario2;
                 tipoPerfil = 1;
                 nombrePerfil = usuario2.getNombre();
                 inicioCorrecto = true;
@@ -90,15 +97,12 @@ void main() {
 
                 do {
                     opcionPerfil = 0;
-                    boolean opcionGestionada = false;
-
                     if (tipoPerfil == 1) opcionPerfil = Menus.menuUsuario(nombrePerfil);
                     if (tipoPerfil == 2) opcionPerfil = Menus.menuPropietario(nombrePerfil);
                     if (tipoPerfil == 3) opcionPerfil = Menus.menuAdministrador(nombrePerfil);
 
                     // Opción 1 del usuario: buscar alojamientos
                     if (tipoPerfil == 1 && opcionPerfil == 1) {
-                        opcionGestionada = true;
                         DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
                         IO.println("""
@@ -182,14 +186,220 @@ void main() {
                                 if (vivienda1Pequena) IO.println(propietario1.getVivienda());
                                 if (vivienda2Pequena) IO.println(propietario2.getVivienda());
                             }
+
+                            // Si hay alojamientos disponibles, permitimos realizar una reserva
+                            if (hayDisponibles) {
+                                IO.println("\nIntroduce el identificador del alojamiento que quieres reservar.");
+                                IO.println("Introduce 0 si no quieres realizar ninguna reserva.");
+                                int identificadorVivienda = Menus.pedirIdentificadorViviendaReserva();
+                                Vivienda viviendaSeleccionada = null;
+
+                                // Buscamos la vivienda seleccionada entre las disponibles
+                                if (vivienda1Disponible
+                                        && propietario1.getVivienda().getIdentificador() == identificadorVivienda) {
+                                    viviendaSeleccionada = propietario1.getVivienda();
+                                }
+
+                                if (vivienda2Disponible && viviendaSeleccionada == null
+                                        && propietario2.getVivienda().getIdentificador() == identificadorVivienda) {
+                                    viviendaSeleccionada = propietario2.getVivienda();
+                                }
+
+                                if (identificadorVivienda == 0) IO.println("No se ha realizado ninguna reserva.");
+                                if (identificadorVivienda != 0 && viviendaSeleccionada == null) {
+                                    IO.println("El identificador no corresponde a un alojamiento disponible.");
+                                }
+
+                                // Comprobamos los límites antes de crear la reserva
+                                if (viviendaSeleccionada != null) {
+                                    boolean puedeReservar = true;
+
+                                    if (usuarioSesion.getNumeroReservas() >= 2) {
+                                        IO.println("No puedes realizar más reservas. Has alcanzado el límite de dos.");
+                                        puedeReservar = false;
+                                    }
+
+                                    if (viviendaSeleccionada.getNumeroReservas() >= 2) {
+                                        IO.println("Esta vivienda ya tiene el máximo de dos reservas.");
+                                        puedeReservar = false;
+                                    }
+
+                                    if (puedeReservar && !viviendaSeleccionada.cabenHuespedes(numeroHuespedes)) {
+                                        IO.println("La vivienda no admite el número de huéspedes indicado.");
+                                        puedeReservar = false;
+                                    }
+
+                                    if (puedeReservar
+                                            && !viviendaSeleccionada.estaDisponible(fechaEntrada, fechaSalida)) {
+                                        IO.println("La vivienda ya no está disponible para esas fechas.");
+                                        puedeReservar = false;
+                                    }
+
+                                    if (puedeReservar) {
+                                        Reserva nuevaReserva = usuarioSesion.crearReserva(siguienteIdentificadorReserva,
+                                                viviendaSeleccionada, fechaEntrada, fechaSalida, numeroHuespedes);
+
+                                        if (nuevaReserva != null) {
+                                            IO.println("\nLa reserva se ha realizado correctamente.");
+                                            IO.println("La reserva se ha guardado en tu perfil y en la vivienda.");
+                                            IO.println(nuevaReserva);
+                                            siguienteIdentificadorReserva++;
+                                        }
+
+                                        if (nuevaReserva == null) IO.println(
+                                                "No se ha podido completar la reserva. No se ha guardado.");
+                                    }
+                                }
+                            }
                         }
 
                         if (numeroHuespedes <= 0) IO.println("El número de huéspedes debe ser mayor que cero.");
                     }
 
+                    // Opción 2 del usuario: consultar sus reservas
+                    if (tipoPerfil == 1 && opcionPerfil == 2) {
+
+                        IO.println("""
+                                ╔══════════════════════════════════════════════════╗
+                                  📋 MIS RESERVAS
+                                ╠══════════════════════════════════════════════════╣
+                                  Estas son las reservas asociadas a tu perfil.
+                                ╚══════════════════════════════════════════════════╝
+                                """);
+
+                        if (usuarioSesion.getNumeroReservas() == 0) IO.println("Todavía no tienes ninguna reserva.");
+                        if (usuarioSesion.getNumeroReservas() > 0) IO.println(usuarioSesion.pintaReservas());
+                    }
+
+                    // Opción 3 del usuario: modificar o cancelar sus reservas
+                    if (tipoPerfil == 1 && opcionPerfil == 3) {
+
+                        if (usuarioSesion.getNumeroReservas() == 0) IO.println(
+                                "Todavía no tienes reservas que puedas modificar o cancelar.");
+
+                        if (usuarioSesion.getNumeroReservas() > 0) {
+                            int opcionReservas = Menus.menuGestionarReservas();
+
+                            // Modificar una reserva
+                            if (opcionReservas == 1) {
+                                int identificadorReserva = Menus.pedirIdentificadorReserva();
+                                Reserva reservaModificar = usuarioSesion.buscarReserva(identificadorReserva);
+
+                                if (reservaModificar == null) IO.println(
+                                        "No tienes ninguna reserva con ese identificador.");
+
+                                if (reservaModificar != null) {
+                                    DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+                                    Vivienda viviendaReserva = reservaModificar.getVivienda();
+
+                                    IO.println("Estos son los datos actuales de tu reserva:");
+                                    IO.println(reservaModificar);
+                                    IO.println("Introduce los nuevos datos de la reserva:");
+
+                                    LocalDate nuevaFechaEntrada = LocalDate.parse(
+                                            Menus.pedirFechaEntrada(), formatoFecha);
+                                    LocalDate nuevaFechaSalida = LocalDate.parse(
+                                            Menus.pedirFechaSalida(), formatoFecha);
+                                    int nuevosHuespedes = Menus.pedirNumeroHuespedes();
+
+                                    boolean fechasCorrectas = nuevaFechaEntrada.isBefore(nuevaFechaSalida);
+                                    boolean huespedesCorrectos = nuevosHuespedes > 0;
+                                    boolean capacidadCorrecta = viviendaReserva.cabenHuespedes(nuevosHuespedes);
+                                    boolean fechasDisponibles = false;
+
+                                    if (!fechasCorrectas) IO.println(
+                                            "La fecha de entrada debe ser anterior a la fecha de salida.");
+                                    if (fechasCorrectas && !huespedesCorrectos) IO.println(
+                                            "El número de huéspedes debe ser mayor que cero.");
+                                    if (fechasCorrectas && huespedesCorrectos && !capacidadCorrecta) IO.println(
+                                            "La vivienda no admite el número de huéspedes indicado.");
+
+                                    if (fechasCorrectas && huespedesCorrectos && capacidadCorrecta) {
+                                        fechasDisponibles = viviendaReserva.estaDisponible(
+                                                nuevaFechaEntrada, nuevaFechaSalida, reservaModificar);
+                                    }
+
+                                    if (fechasCorrectas && huespedesCorrectos && capacidadCorrecta
+                                            && !fechasDisponibles) IO.println(
+                                            "La vivienda no está disponible para las nuevas fechas.");
+
+                                    if (fechasCorrectas && huespedesCorrectos && capacidadCorrecta
+                                            && fechasDisponibles) {
+                                        boolean modificada = reservaModificar.modificarDatos(
+                                                nuevaFechaEntrada, nuevaFechaSalida, nuevosHuespedes);
+
+                                        if (modificada) {
+                                            IO.println("La reserva se ha modificado correctamente.");
+                                            IO.println(reservaModificar);
+                                        }
+
+                                        if (!modificada) IO.println(
+                                                "No se ha podido completar la modificación de la reserva.");
+                                    }
+                                }
+                            }
+
+                            // Cancelar una reserva
+                            if (opcionReservas == 2) {
+                                int identificadorReserva = Menus.pedirIdentificadorReserva();
+                                Reserva reservaCancelar = usuarioSesion.buscarReserva(identificadorReserva);
+
+                                if (reservaCancelar == null) IO.println(
+                                        "No tienes ninguna reserva con ese identificador.");
+
+                                if (reservaCancelar != null) {
+                                    boolean cancelada = reservaCancelar.cancelar();
+
+                                    if (cancelada) {
+                                        IO.println("La reserva se ha cancelado correctamente.");
+                                        IO.println("Se ha eliminado de tu perfil y de la vivienda.");
+                                    }
+
+                                    if (!cancelada) IO.println("No se ha podido cancelar la reserva.");
+                                }
+                            }
+
+                            if (opcionReservas < 1 || opcionReservas > 3) IO.println("Opción no válida.");
+                            if (opcionReservas == 3) IO.println("Volviendo al menú de usuario.");
+                        }
+                    }
+
+                    // Opción 4 del usuario: consultar su perfil
+                    if (tipoPerfil == 1 && opcionPerfil == 4) {
+                        IO.println(usuarioSesion);
+                    }
+
+                    // Opción 5 del usuario: modificar su perfil
+                    if (tipoPerfil == 1 && opcionPerfil == 5) {
+                        IO.println("MODIFICACIÓN DE PERFIL DE USUARIO");
+
+                        String nuevoNombre = Menus.pedirNombre();
+                        String nuevosApellidos = Menus.pedirApellidos();
+                        String nuevoCorreo = Menus.pedirCorreoElectronico().trim();
+                        String nuevaContrasena = Menus.pedirContrasena();
+
+                        boolean correoDisponible = !administrador.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo)
+                                && (usuario1 == null || usuario1 == usuarioSesion
+                                || !usuario1.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo))
+                                && (usuario2 == null || usuario2 == usuarioSesion
+                                || !usuario2.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo))
+                                && (propietario1 == null
+                                || !propietario1.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo))
+                                && (propietario2 == null
+                                || !propietario2.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo));
+
+                        if (correoDisponible) {
+                            usuarioSesion.modificarDatos(nuevoNombre, nuevosApellidos, nuevoCorreo, nuevaContrasena);
+                            nombrePerfil = nuevoNombre;
+                            IO.println("Tu perfil se ha modificado correctamente.");
+                            IO.println(usuarioSesion);
+                        }
+
+                        if (!correoDisponible) IO.println("Ese correo electrónico ya está registrado.");
+                    }
+
                     // Opción 1 del propietario: consultar su vivienda
                     if (tipoPerfil == 2 && opcionPerfil == 1) {
-                        opcionGestionada = true;
 
                         if (propietarioSesion.tieneVivienda()) {
                             IO.println("""
@@ -215,7 +425,6 @@ void main() {
 
                     // Opción 2 del propietario: registrar o modificar su vivienda
                     if (tipoPerfil == 2 && opcionPerfil == 2) {
-                        opcionGestionada = true;
                         boolean teniaVivienda = propietarioSesion.tieneVivienda();
 
                         // Si todavía no tiene vivienda, registramos la primera
@@ -275,12 +484,8 @@ void main() {
                             int maximoHuespedes = Menus.pedirMaximoHuespedes();
                             double precioPorNoche = Menus.pedirPrecioPorNoche();
 
-                            vivienda.setIdentificador(identificador);
-                            vivienda.setNombre(nombre);
-                            vivienda.setLocalidad(localidad);
-                            vivienda.setDireccion(direccion);
-                            vivienda.setMaximoHuespedes(maximoHuespedes);
-                            vivienda.setPrecioPorNoche(precioPorNoche);
+                            vivienda.modificarDatos(identificador, nombre, localidad, direccion,
+                                    maximoHuespedes, precioPorNoche);
 
                             IO.println("Los datos de tu vivienda se han actualizado correctamente.");
                             IO.println("Estos son los nuevos datos:");
@@ -288,9 +493,33 @@ void main() {
                         }
                     }
 
+                    // Opción 3 del propietario: consultar las reservas de su vivienda
+                    if (tipoPerfil == 2 && opcionPerfil == 3) {
+
+                        IO.println("""
+                                ╔══════════════════════════════════════════════════╗
+                                  📋 RESERVAS DE MI VIVIENDA
+                                ╠══════════════════════════════════════════════════╣
+                                  Estas son las reservas realizadas en tu vivienda.
+                                ╚══════════════════════════════════════════════════╝
+                                """);
+
+                        if (!propietarioSesion.tieneVivienda()) {
+                            IO.println("Todavía no tienes ninguna vivienda registrada.");
+                        }
+
+                        if (propietarioSesion.tieneVivienda()) {
+                            Vivienda vivienda = propietarioSesion.getVivienda();
+
+                            if (vivienda.getNumeroReservas() == 0) {
+                                IO.println("Tu vivienda todavía no tiene ninguna reserva.");
+                            }
+                            if (vivienda.getNumeroReservas() > 0) IO.println(vivienda.pintaReservas());
+                        }
+                    }
+
                     // Opción 4 del propietario: establecer un periodo de no disponibilidad
                     if (tipoPerfil == 2 && opcionPerfil == 4) {
-                        opcionGestionada = true;
 
                         if (!propietarioSesion.tieneVivienda()) {
                             IO.println("No puedes establecer un periodo porque todavía no tienes una vivienda.");
@@ -344,21 +573,170 @@ void main() {
                         }
                     }
 
-                    // Las demás opciones se implementarán en los siguientes pasos
-                    if (opcionPerfil >= 1 && opcionPerfil < opcionCerrarSesion && !opcionGestionada) {
-                        IO.println("Esta opción se implementará en el siguiente paso.");
+                    // Opción 5 del propietario: consultar su perfil
+                    if (tipoPerfil == 2 && opcionPerfil == 5) {
+                        IO.println(propietarioSesion);
+                    }
+
+                    // Opción 6 del propietario: modificar su perfil
+                    if (tipoPerfil == 2 && opcionPerfil == 6) {
+                        IO.println("MODIFICACIÓN DE PERFIL DE PROPIETARIO");
+
+                        String nuevoNombre = Menus.pedirNombre();
+                        String nuevosApellidos = Menus.pedirApellidos();
+                        String nuevoCorreo = Menus.pedirCorreoElectronico().trim();
+                        String nuevaContrasena = Menus.pedirContrasena();
+
+                        boolean correoDisponible = !administrador.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo)
+                                && (usuario1 == null
+                                || !usuario1.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo))
+                                && (usuario2 == null
+                                || !usuario2.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo))
+                                && (propietario1 == null || propietario1 == propietarioSesion
+                                || !propietario1.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo))
+                                && (propietario2 == null || propietario2 == propietarioSesion
+                                || !propietario2.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo));
+
+                        if (correoDisponible) {
+                            propietarioSesion.modificarDatos(
+                                    nuevoNombre, nuevosApellidos, nuevoCorreo, nuevaContrasena);
+                            nombrePerfil = nuevoNombre;
+                            IO.println("Tu perfil se ha modificado correctamente.");
+                            IO.println(propietarioSesion);
+                        }
+
+                        if (!correoDisponible) IO.println("Ese correo electrónico ya está registrado.");
+                    }
+
+                    // Opción 1 del administrador: consultar todas las viviendas
+                    if (tipoPerfil == 3 && opcionPerfil == 1) {
+                        IO.println("TODAS LAS VIVIENDAS EN ALQUILER");
+                        boolean hayViviendas = false;
+
+                        if (propietario1 != null && propietario1.tieneVivienda()) {
+                            IO.println(propietario1.getVivienda());
+                            hayViviendas = true;
+                        }
+
+                        if (propietario2 != null && propietario2.tieneVivienda()) {
+                            IO.println(propietario2.getVivienda());
+                            hayViviendas = true;
+                        }
+
+                        if (!hayViviendas) IO.println("Todavía no hay viviendas registradas.");
+                    }
+
+                    // Opción 2 del administrador: consultar todos los usuarios y propietarios
+                    if (tipoPerfil == 3 && opcionPerfil == 2) {
+                        IO.println("TODOS LOS USUARIOS DEL SISTEMA");
+                        IO.println(administrador);
+                        if (usuario1 != null) IO.println(usuario1);
+                        if (usuario2 != null) IO.println(usuario2);
+                        if (propietario1 != null) IO.println(propietario1);
+                        if (propietario2 != null) IO.println(propietario2);
+                    }
+
+                    // Opción 3 del administrador: consultar todas las reservas
+                    if (tipoPerfil == 3 && opcionPerfil == 3) {
+                        IO.println("TODAS LAS RESERVAS DE LA PLATAFORMA");
+                        int numeroReservas = 0;
+
+                        if (propietario1 != null && propietario1.tieneVivienda()) {
+                            Vivienda vivienda = propietario1.getVivienda();
+                            if (vivienda.getNumeroReservas() > 0) IO.println(vivienda.pintaReservas());
+                            numeroReservas += vivienda.getNumeroReservas();
+                        }
+
+                        if (propietario2 != null && propietario2.tieneVivienda()) {
+                            Vivienda vivienda = propietario2.getVivienda();
+                            if (vivienda.getNumeroReservas() > 0) IO.println(vivienda.pintaReservas());
+                            numeroReservas += vivienda.getNumeroReservas();
+                        }
+
+                        if (numeroReservas == 0) IO.println("Todavía no hay reservas registradas.");
+                    }
+
+                    // Opción 4 del administrador: cancelar cualquier reserva
+                    if (tipoPerfil == 3 && opcionPerfil == 4) {
+                        IO.println("CANCELACIÓN DE RESERVA");
+                        int identificadorReserva = Menus.pedirIdentificadorReserva();
+                        Reserva reservaCancelar = null;
+
+                        if (propietario1 != null && propietario1.tieneVivienda()) {
+                            reservaCancelar = propietario1.getVivienda().buscarReserva(identificadorReserva);
+                        }
+
+                        if (reservaCancelar == null && propietario2 != null && propietario2.tieneVivienda()) {
+                            reservaCancelar = propietario2.getVivienda().buscarReserva(identificadorReserva);
+                        }
+
+                        if (reservaCancelar == null) IO.println("No existe ninguna reserva con ese identificador.");
+
+                        if (reservaCancelar != null) {
+                            boolean cancelada = reservaCancelar.cancelar();
+
+                            if (cancelada) {
+                                IO.println("La reserva se ha cancelado correctamente.");
+                                IO.println("Se ha eliminado del usuario y de la vivienda.");
+                            }
+
+                            if (!cancelada) IO.println("No se ha podido completar la cancelación.");
+                        }
+                    }
+
+                    // Opción 5 del administrador: consultar su perfil
+                    if (tipoPerfil == 3 && opcionPerfil == 5) {
+                        IO.println(administrador);
+                    }
+
+                    // Opción 6 del administrador: modificar su perfil
+                    if (tipoPerfil == 3 && opcionPerfil == 6) {
+                        IO.println("MODIFICACIÓN DE PERFIL DE ADMINISTRADOR");
+
+                        String nuevoNombre = Menus.pedirNombre();
+                        String nuevosApellidos = Menus.pedirApellidos();
+                        String nuevoCorreo = Menus.pedirCorreoElectronico().trim();
+                        String nuevaContrasena = Menus.pedirContrasena();
+
+                        boolean correoDisponible = (usuario1 == null
+                                || !usuario1.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo))
+                                && (usuario2 == null
+                                || !usuario2.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo))
+                                && (propietario1 == null
+                                || !propietario1.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo))
+                                && (propietario2 == null
+                                || !propietario2.getCorreoElectronico().equalsIgnoreCase(nuevoCorreo));
+
+                        if (correoDisponible) {
+                            administrador.modificarDatos(nuevoNombre, nuevosApellidos,
+                                    nuevoCorreo, nuevaContrasena);
+                            nombrePerfil = nuevoNombre;
+                            IO.println("Tu perfil se ha modificado correctamente.");
+                            IO.println(administrador);
+                        }
+
+                        if (!correoDisponible) IO.println("Ese correo electrónico ya está registrado.");
                     }
 
                     // Comprobamos que la opción del perfil sea correcta
                     if (opcionPerfil < 1 || opcionPerfil > opcionCerrarSesion) IO.println("Opción no válida");
 
+                    if (opcionPerfil != opcionCerrarSesion) {
+                        Utils.pulsaParaContinuar();
+                        Utils.limpiaPantalla();
+                    }
+
                 } while (opcionPerfil != opcionCerrarSesion);
 
                 IO.println("Sesión cerrada correctamente.");
+                Utils.pulsaParaContinuar();
             }
 
             // Avisamos si las credenciales son incorrectas
-            if (!inicioCorrecto) IO.println("Correo electrónico o contraseña incorrectos");
+            if (!inicioCorrecto) {
+                IO.println("Correo electrónico o contraseña incorrectos");
+                Utils.pulsaParaContinuar();
+            }
         }
 
         // Registrar una cuenta
@@ -423,13 +801,17 @@ void main() {
 
                 if (!correoDisponible) IO.println("Ese correo electrónico ya está registrado");
             }
+            Utils.pulsaParaContinuar();
         }
 
         // Salir del programa
         if (opcion == 3) IO.println("Saliendo de la plataforma...");
 
         // Comprobamos si la opción del menú principal es correcta
-        if (opcion < 1 || opcion > 3) IO.println("Opción no válida");
+        if (opcion < 1 || opcion > 3) {
+            IO.println("Opción no válida");
+            Utils.pulsaParaContinuar();
+        }
 
     } while (opcion != 3);
 }

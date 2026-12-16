@@ -1,5 +1,7 @@
 package modelos;
 
+import java.time.LocalDate;
+
 public class Usuario {
     // Atributos
     private String nombre;
@@ -56,10 +58,45 @@ public class Usuario {
 
     // Otros metodos
 
+    // Metodo que busca una reserva mediante su identificador
+    public Reserva buscarReserva(int identificador) {
+        if (reserva1 != null && reserva1.getIdentificador() == identificador) return reserva1;
+        if (reserva2 != null && reserva2.getIdentificador() == identificador) return reserva2;
+        return null;
+    }
+
+    // Metodo que modifica los datos personales del usuario
+    public void modificarDatos(String nombre, String apellidos, String correoElectronico, String contrasena) {
+        this.nombre = nombre;
+        this.apellidos = apellidos;
+        this.correoElectronico = correoElectronico;
+        this.contrasena = contrasena;
+    }
+
     // Metodo que comprueba las credenciales del usuario
     public boolean comprobarCredenciales(String correoElectronico, String contrasena) {
         return this.correoElectronico.equalsIgnoreCase(correoElectronico)
                 && this.contrasena.equals(contrasena);
+    }
+
+    // Metodo que crea una reserva y la guarda en el usuario y en la vivienda
+    public Reserva crearReserva(int identificador, Vivienda vivienda, LocalDate fechaEntrada,
+                                LocalDate fechaSalida, int numeroHuespedes) {
+        if (vivienda == null || getNumeroReservas() >= 2 || vivienda.getNumeroReservas() >= 2) return null;
+        if (!vivienda.cabenHuespedes(numeroHuespedes)) return null;
+        if (!vivienda.estaDisponible(fechaEntrada, fechaSalida)) return null;
+
+        Reserva nuevaReserva = new Reserva(identificador, this, vivienda,
+                fechaEntrada, fechaSalida, numeroHuespedes);
+
+        if (!agregarReserva(nuevaReserva)) return null;
+
+        if (!vivienda.agregarReserva(nuevaReserva)) {
+            eliminarReserva(nuevaReserva);
+            return null;
+        }
+
+        return nuevaReserva;
     }
 
     // Metodo que añade una reserva al usuario
@@ -122,6 +159,16 @@ public class Usuario {
         }
 
         return numeroReservas;
+    }
+
+    // Metodo que devuelve las reservas del usuario en formato de texto
+    public String pintaReservas() {
+        String resultado = "";
+
+        if (reserva1 != null) resultado += reserva1 + "\n";
+        if (reserva2 != null) resultado += reserva2;
+
+        return resultado;
     }
 
     // Metodo que pinta los datos del usuario

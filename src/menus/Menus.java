@@ -82,7 +82,7 @@ public class Menus {
                 """.formatted(nombre)));
     }
 
-    // Métodos para pedir los datos
+    // Metodos para pedir los datos
     public static String pedirNombre() {
         return IO.readln("Introduce tu nombre: ");
     }
@@ -99,7 +99,7 @@ public class Menus {
         return IO.readln("Introduce tu contraseña: ");
     }
 
-    // Métodos para pedir los datos de una vivienda
+    // Metodos para pedir los datos de una vivienda
     public static int pedirIdentificadorVivienda() {
         return Integer.parseInt(IO.readln("Introduce el identificador de la vivienda: "));
     }
@@ -147,6 +147,27 @@ public class Menus {
 
     public static int pedirNumeroHuespedes() {
         return Integer.parseInt(IO.readln("Introduce el número de huéspedes: "));
+    }
+
+    public static int pedirIdentificadorViviendaReserva() {
+        return Integer.parseInt(IO.readln("Identificador del alojamiento: "));
+    }
+
+    public static int menuGestionarReservas() {
+        return Integer.parseInt(IO.readln("""
+                ╔══════════════════════════════════════════════════╗
+                  📋 GESTIÓN DE RESERVAS
+                ╠══════════════════════════════════════════════════╣
+                  1. Modificar una reserva
+                  2. Cancelar una reserva
+                  3. Volver
+                ╚══════════════════════════════════════════════════╝
+                Selecciona una opción:
+                """));
+    }
+
+    public static int pedirIdentificadorReserva() {
+        return Integer.parseInt(IO.readln("Introduce el identificador de la reserva: "));
     }
 
 }

@@ -94,6 +94,24 @@ public class Vivienda {
 
     // Otros metodos
 
+    // Metodo que modifica los datos de la vivienda
+    public void modificarDatos(int identificador, String nombre, String localidad,
+                               String direccion, int maximoHuespedes, double precioPorNoche) {
+        this.identificador = identificador;
+        this.nombre = nombre;
+        this.localidad = localidad;
+        this.direccion = direccion;
+        this.maximoHuespedes = maximoHuespedes;
+        this.precioPorNoche = precioPorNoche;
+    }
+
+    // Metodo que busca una reserva mediante su identificador
+    public Reserva buscarReserva(int identificador) {
+        if (reserva1 != null && reserva1.getIdentificador() == identificador) return reserva1;
+        if (reserva2 != null && reserva2.getIdentificador() == identificador) return reserva2;
+        return null;
+    }
+
     // Metodo que añade una reserva a la vivienda
     public boolean agregarReserva(Reserva nuevaReserva) {
 
@@ -163,33 +181,30 @@ public class Vivienda {
 
     // Metodo que comprueba si la vivienda esta disponible entre dos fechas
     public boolean estaDisponible(LocalDate fechaEntrada, LocalDate fechaSalida) {
+        return estaDisponible(fechaEntrada, fechaSalida, null);
+    }
+
+    // Metodo que comprueba la disponibilidad ignorando una reserva concreta
+    public boolean estaDisponible(LocalDate fechaEntrada, LocalDate fechaSalida, Reserva reservaIgnorada) {
 
         // Comprobamos que las fechas sean validas
         if (fechaEntrada == null || fechaSalida == null
-                || !fechaEntrada.isBefore(fechaSalida)) {
-            return false;
-        }
+                || !fechaEntrada.isBefore(fechaSalida)) return false;
 
         // Comprobamos si se solapa con la primera reserva
-        if (reserva1 != null
+        if (reserva1 != null && reserva1 != reservaIgnorada
                 && !fechaEntrada.isAfter(reserva1.getFechaSalida())
-                && !fechaSalida.isBefore(reserva1.getFechaEntrada())) {
-            return false;
-        }
+                && !fechaSalida.isBefore(reserva1.getFechaEntrada())) return false;
 
         // Comprobamos si se solapa con la segunda reserva
-        if (reserva2 != null
+        if (reserva2 != null && reserva2 != reservaIgnorada
                 && !fechaEntrada.isAfter(reserva2.getFechaSalida())
-                && !fechaSalida.isBefore(reserva2.getFechaEntrada())) {
-            return false;
-        }
+                && !fechaSalida.isBefore(reserva2.getFechaEntrada())) return false;
 
         // Comprobamos si se solapa con el periodo de no disponibilidad
         if (inicioNoDisponible != null
                 && !fechaEntrada.isAfter(finNoDisponible)
-                && !fechaSalida.isBefore(inicioNoDisponible)) {
-            return false;
-        }
+                && !fechaSalida.isBefore(inicioNoDisponible)) return false;
 
         return true;
     }
@@ -219,6 +234,16 @@ public class Vivienda {
         finNoDisponible = null;
 
         return true;
+    }
+
+    // Metodo que devuelve las reservas de la vivienda en formato de texto
+    public String pintaReservas() {
+        String resultado = "";
+
+        if (reserva1 != null) resultado += reserva1 + "\n";
+        if (reserva2 != null) resultado += reserva2;
+
+        return resultado;
     }
 
     // Metodo que pinta los datos de la vivienda

@@ -73,6 +73,37 @@ public class Reserva {
 
     // Otros metodos
 
+    // Metodo que modifica las fechas y el numero de huespedes de una reserva
+    public boolean modificarDatos(LocalDate fechaEntrada, LocalDate fechaSalida, int numeroHuespedes) {
+        if (fechaEntrada == null || fechaSalida == null || !fechaEntrada.isBefore(fechaSalida)) return false;
+        if (numeroHuespedes <= 0 || !vivienda.cabenHuespedes(numeroHuespedes)) return false;
+        if (!vivienda.estaDisponible(fechaEntrada, fechaSalida, this)) return false;
+
+        this.fechaEntrada = fechaEntrada;
+        this.fechaSalida = fechaSalida;
+        this.numeroHuespedes = numeroHuespedes;
+        noches = ChronoUnit.DAYS.between(fechaEntrada, fechaSalida);
+        precioTotal = noches * precioPorNoche;
+
+        return true;
+    }
+
+    // Metodo que cancela la reserva tanto del usuario como de la vivienda
+    public boolean cancelar() {
+        if (usuario == null || vivienda == null) return false;
+
+        boolean eliminadaUsuario = usuario.eliminarReserva(this);
+        boolean eliminadaVivienda = vivienda.eliminarReserva(this);
+
+        if (eliminadaUsuario && eliminadaVivienda) return true;
+
+        // Si solo se ha eliminado de un sitio, restauramos la referencia
+        if (eliminadaUsuario) usuario.agregarReserva(this);
+        if (eliminadaVivienda) vivienda.agregarReserva(this);
+
+        return false;
+    }
+
     // Metodo que pinta los datos de la reserva
     public String pinta() {
         DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy");
