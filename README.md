@@ -1,4 +1,4 @@
-ºº# 🏠 Plataforma de Alojamientos 🏠
+# 🏠 Plataforma de Alojamientos 🏠
 
 Práctica realizada para el módulo de Programación por David Castillo De Haro y Alberto Viveros (1º DAM).
 
